@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resistor Color Code Calculator</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #edf1f0;
+  color: #12181b;
+  padding: 16px;
+}
+main { max-width: 480px; margin: 0 auto; }
+h1 { margin-bottom: 4px; }
+.sub { margin-top: 0; color: #4f5d61; }
+.panel {
+  background: #fff;
+  border: 1px solid #c3cfcc;
+  border-radius: 8px;
+  padding: 16px;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+select { font-size: 1rem; padding: 6px 10px; }
+
+.resistor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 16px 0;
+}
+.lead { width: 40px; height: 4px; background: #9aa5a8; }
+.body {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: stretch;
+  width: 220px;
+  height: 56px;
+  background: #e8cfa0;
+  border-radius: 28px;
+  padding: 0 24px;
+  border: 1px solid #b89c68;
+}
+.stripe {
+  width: 14px;
+  background: #888;
+  border-left: 1px solid rgba(0, 0, 0, 0.25);
+  border-right: 1px solid rgba(0, 0, 0, 0.25);
+}
+.result {
+  margin: 16px 0 0;
+  padding: 12px;
+  background: #e1e8e6;
+  border-radius: 6px;
+  font-size: 1.3rem;
+  font-weight: bold;
+  text-align: center;
+}
+
+.panel + .panel { margin-top: 16px; }
+h2 { margin: 0 0 12px; font-size: 1.2rem; }
+ol, ul { margin: 0; padding-left: 20px; }
+li { margin-bottom: 6px; }
+.note { color: #4f5d61; margin: 12px 0 0; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { border-bottom: 1px solid #c3cfcc; padding: 8px; }
+th { background: #e1e8e6; }
+.swatch { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border: 1px solid #888; vertical-align: middle; }
+
+input[type="text"] { font-size: 1rem; padding: 8px 10px; border: 2px solid #c3cfcc; border-radius: 6px; width: 60%; }
+details.more { margin-top: 16px; }
+details.more > summary { cursor: pointer; font-weight: bold; color: #0a6a66; padding: 10px 0; }
+
+</style>
+</head>
+<body>
+<main>
+  <h1>Resistor Color Code Calculator</h1>
+  <p class="sub">Choose the color bands to read the resistance.</p>
+
+  <section class="panel">
+    <h2>Find the colors for a value</h2>
+    <div class="row">
+      <label for="val">Resistance</label>
+      <input id="val" type="text" inputmode="decimal" placeholder="example: 4.7k, 330, 2.2M">
+    </div>
+    <p id="valMsg" class="note"></p>
+  </section>
+
+  <section class="panel">
+    <div class="row">
+      <label for="bands">Bands</label>
+      <select id="bands">
+        <option value="4">4 band</option>
+        <option value="5">5 band</option>
+      </select>
+    </div>
+
+    <div class="resistor" aria-hidden="true">
+      <div class="lead"></div>
+      <div class="body">
+        <span id="s1" class="stripe"></span>
+        <span id="s2" class="stripe"></span>
+        <span id="s3" class="stripe"></span>
+        <span id="s4" class="stripe"></span>
+        <span id="s5" class="stripe"></span>
+      </div>
+      <div class="lead"></div>
+    </div>
+
+    <div class="row" id="r1"><label for="b1">Band 1 (digit)</label><select id="b1"></select></div>
+    <div class="row" id="r2"><label for="b2">Band 2 (digit)</label><select id="b2"></select></div>
+    <div class="row" id="r3"><label for="b3">Band 3 (digit)</label><select id="b3"></select></div>
+    <div class="row" id="rm"><label for="bm">Multiplier</label><select id="bm"></select></div>
+    <div class="row" id="rt"><label for="bt">Tolerance</label><select id="bt"></select></div>
+
+    <p class="result" id="result"></p>
+  </section>
+
+  <details class="more">
+  <summary>Show working, color chart and reading guide</summary>
+  <section class="panel">
+    <h2>How this value is calculated</h2>
+    <ol id="steps"></ol>
+    <p id="range" class="note"></p>
+  </section>
+
+  <section class="panel">
+    <h2>Color code chart</h2>
+    <div class="scroll">
+      <table id="chart"></table>
+    </div>
+    <p class="note">Memory trick for the digits 0 to 9: <strong>B B R O Y G B V G W</strong> (Black, Brown, Red, Orange, Yellow, Green, Blue, Violet, Grey, White).</p>
+  </section>
+
+  <section class="panel">
+    <h2>How to read a resistor</h2>
+    <ul>
+      <li>Hold the resistor so the gold or silver band is on the right.</li>
+      <li>4-band: first two bands are digits, third is the multiplier, fourth is the tolerance.</li>
+      <li>5-band: first three bands are digits, fourth is the multiplier, fifth is the tolerance.</li>
+      <li>Tolerance tells how far the real value can be from the marked value.</li>
+      <li>Always confirm the value with a multimeter before using it in a circuit.</li>
+    </ul>
+  </section>
+  </details>
+</main>
+<script>
+const colors = {
+  black:  { hex: "#111111", digit: 0, mult: 1,    tol: null },
+  brown:  { hex: "#7b4a1e", digit: 1, mult: 10,   tol: 1 },
+  red:    { hex: "#d62828", digit: 2, mult: 100,  tol: 2 },
+  orange: { hex: "#f77f00", digit: 3, mult: 1e3,  tol: null },
+  yellow: { hex: "#f7d708", digit: 4, mult: 1e4,  tol: null },
+  green:  { hex: "#2a9d3f", digit: 5, mult: 1e5,  tol: 0.5 },
+  blue:   { hex: "#1d4ed8", digit: 6, mult: 1e6,  tol: 0.25 },
+  violet: { hex: "#7e3fbf", digit: 7, mult: 1e7,  tol: 0.1 },
+  grey:   { hex: "#8a8a8a", digit: 8, mult: 1e8,  tol: 0.05 },
+  white:  { hex: "#f5f5f5", digit: 9, mult: 1e9,  tol: null },
+  gold:   { hex: "#cfa31a", digit: null, mult: 0.1,  tol: 5 },
+  silver: { hex: "#c0c0c0", digit: null, mult: 0.01, tol: 10 }
+};
+
+const bandsSel = document.getElementById("bands");
+const sel = {
+  b1: document.getElementById("b1"),
+  b2: document.getElementById("b2"),
+  b3: document.getElementById("b3"),
+  bm: document.getElementById("bm"),
+  bt: document.getElementById("bt")
+};
+const stripes = [1, 2, 3, 4, 5].map(i => document.getElementById("s" + i));
+const result = document.getElementById("result");
+
+function fill(select, names, selected) {
+  select.innerHTML = names
+    .map(n => `<option value="${n}"${n === selected ? " selected" : ""}>${n}</option>`)
+    .join("");
+}
+
+const all = Object.keys(colors);
+const digitColors = all.filter(n => colors[n].digit !== null);
+const tolColors = all.filter(n => colors[n].tol !== null);
+
+fill(sel.b1, digitColors.filter(n => n !== "black"), "brown");
+fill(sel.b2, digitColors, "black");
+fill(sel.b3, digitColors, "black");
+fill(sel.bm, all, "red");
+fill(sel.bt, tolColors, "gold");
+
+function formatOhms(value) {
+  if (value >= 1e9) return (value / 1e9) + " GΩ";
+  if (value >= 1e6) return (value / 1e6) + " MΩ";
+  if (value >= 1e3) return (value / 1e3) + " kΩ";
+  return +value.toFixed(2) + " Ω";
+}
+
+function update() {
+  const five = bandsSel.value === "5";
+  document.getElementById("r3").style.display = five ? "flex" : "none";
+
+  const d1 = colors[sel.b1.value].digit;
+  const d2 = colors[sel.b2.value].digit;
+  const d3 = five ? colors[sel.b3.value].digit : null;
+  const digits = five ? d1 * 100 + d2 * 10 + d3 : d1 * 10 + d2;
+  const ohms = digits * colors[sel.bm.value].mult;
+  const tol = colors[sel.bt.value].tol;
+
+  result.textContent = `${formatOhms(ohms)} ±${tol}%`;
+
+  const digitNames = five
+    ? [sel.b1.value, sel.b2.value, sel.b3.value]
+    : [sel.b1.value, sel.b2.value];
+  const digitList = five ? [d1, d2, d3] : [d1, d2];
+  const m = colors[sel.bm.value].mult;
+  document.getElementById("steps").innerHTML =
+    digitNames.map((n, i) => `<li>Band ${i + 1} is ${n}, so digit ${digitList[i]}.</li>`).join("") +
+    `<li>The digits together make ${digits}.</li>` +
+    `<li>Multiplier band is ${sel.bm.value}, so multiply by ${m}.</li>` +
+    `<li>${digits} x ${m} = ${+ohms.toFixed(2)} ohm, which is ${formatOhms(ohms)}.</li>` +
+    `<li>Tolerance band is ${sel.bt.value}, so ±${tol}%.</li>`;
+
+  const low = ohms * (1 - tol / 100), high = ohms * (1 + tol / 100);
+  document.getElementById("range").textContent =
+    `The real resistance can be anywhere from ${formatOhms(low)} to ${formatOhms(high)}.`;
+
+  const bandNames = five
+    ? [sel.b1.value, sel.b2.value, sel.b3.value, sel.bm.value, sel.bt.value]
+    : [sel.b1.value, sel.b2.value, sel.bm.value, sel.bt.value];
+
+  stripes.forEach((el, i) => {
+    if (i < bandNames.length) {
+      el.style.display = "block";
+      el.style.background = colors[bandNames[i]].hex;
+    } else {
+      el.style.display = "none";
+    }
+  });
+}
+
+const valInput = document.getElementById("val");
+const valMsg = document.getElementById("valMsg");
+
+function parseOhms(text) {
+  const m = text.trim().replace(/[ΩΩ\s]/g, "").replace(/ohms?$/i, "").match(/^(\d*\.?\d+)([kKmMgGrR]?)$/);
+  if (!m) return null;
+  const unit = { "": 1, r: 1, R: 1, k: 1e3, K: 1e3, m: 1e6, M: 1e6, g: 1e9, G: 1e9 };
+  return parseFloat(m[1]) * unit[m[2]];
+}
+
+function valueToColors() {
+  const text = valInput.value;
+  if (!text.trim()) { valMsg.textContent = ""; return; }
+  const v = parseOhms(text);
+  if (v === null || v <= 0) { valMsg.textContent = "Enter a number such as 330, 4.7k or 2.2M."; return; }
+
+  const n = bandsSel.value === "5" ? 3 : 2;
+  const e = Math.floor(Math.log10(v));
+  let mExp = e - (n - 1);
+  let digits = Math.round(v / Math.pow(10, mExp));
+  if (digits >= Math.pow(10, n)) { digits = Math.round(digits / 10); mExp += 1; }
+  if (Math.abs(digits * Math.pow(10, mExp) - v) > v * 1e-9) {
+    valMsg.textContent = "This value cannot be shown exactly with " + (n + 2) + " bands. Try 5 bands.";
+    return;
+  }
+  if (mExp < -2 || mExp > 9) { valMsg.textContent = "Value is outside the range of the color code."; return; }
+
+  const digitName = d => digitColors.find(c => colors[c].digit === d);
+  const str = String(digits).padStart(n, "0");
+  sel.b1.value = digitName(+str[0]);
+  sel.b2.value = digitName(+str[1]);
+  if (n === 3) sel.b3.value = digitName(+str[2]);
+  sel.bm.value = mExp === -1 ? "gold" : mExp === -2 ? "silver" : all.find(c => colors[c].mult === Math.pow(10, mExp));
+  update();
+  valMsg.textContent = "Bands: " + (n === 3 ? [sel.b1.value, sel.b2.value, sel.b3.value] : [sel.b1.value, sel.b2.value]).concat([sel.bm.value, sel.bt.value]).join(", ");
+}
+
+valInput.addEventListener("input", valueToColors);
+bandsSel.addEventListener("change", () => { update(); valueToColors(); });
+Object.values(sel).forEach(s => s.addEventListener("change", () => { if (valInput.value) valMsg.textContent = ""; }));
+bandsSel.addEventListener("change", update);
+Object.values(sel).forEach(s => s.addEventListener("change", update));
+update();
+
+/* Color code chart */
+(function buildChart() {
+  const fmt = v => v === null ? "-" : v;
+  const multText = m => m >= 1e9 ? "1 G" : m >= 1e6 ? (m / 1e6) + " M" : m >= 1e3 ? (m / 1e3) + " k" : m;
+  let html = "<tr><th>Color</th><th>Digit</th><th>Multiplier</th><th>Tolerance</th></tr>";
+  Object.keys(colors).forEach(name => {
+    const c = colors[name];
+    html += `<tr><td><span class="swatch" style="background:${c.hex}"></span>${name}</td>` +
+            `<td>${fmt(c.digit)}</td><td>x ${multText(c.mult)}</td>` +
+            `<td>${c.tol === null ? "-" : "±" + c.tol + "%"}</td></tr>`;
+  });
+  document.getElementById("chart").innerHTML = html;
+})();
+
+</script>
+</body>
+</html>
